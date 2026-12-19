@@ -1,0 +1,30 @@
+{
+  "description": "星跃英雄 - 横屏复古平台跳跃微信小游戏",
+  "packOptions": {
+    "ignore": [
+      { "type": "folder", "value": "tools" },
+      { "type": "folder", "value": "store" },
+      { "type": "folder", "value": ".idea" },
+      { "type": "file", "value": "index.html" },
+      { "type": "file", "value": "README.md" }
+    ]
+  },
+  "setting": {
+    "urlCheck": false,
+    "es6": false,
+    "enhance": false,
+    "postcss": false,
+    "minified": false,
+    "compileWorklet": false,
+    "uglifyFileName": false,
+    "uglifyWxml": false,
+    "minifyWXSS": false,
+    "minifyWXML": false
+  },
+  "compileType": "game",
+  "libVersion": "game",
+  "appid": "",
+  "projectname": "star-leap-hero",
+  "condition": {},
+  "isGameTourist": false
+}
