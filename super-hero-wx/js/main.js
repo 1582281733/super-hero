@@ -500,9 +500,9 @@
     ctx.drawImage(img, 0, 0, CFG.VIEW_W, CFG.VIEW_H);
     var cloud = SLH.images.cloud;
     var shift = this.camX * 0.25;
-    ctx.drawImage(cloud, 80 - (shift % 420), 36, 160, 70);
-    ctx.drawImage(cloud, 420 - (shift % 520), 70, 140, 60);
-    ctx.drawImage(cloud, 760 - (shift % 480), 28, 150, 64);
+    ctx.drawImage(cloud, 80 - (shift % 420), 28, 160, 96);
+    ctx.drawImage(cloud, 420 - (shift % 520), 62, 140, 84);
+    ctx.drawImage(cloud, 760 - (shift % 480), 22, 150, 90);
   };
 
   Game.prototype.drawTile = function (ch, x, y) {
@@ -558,8 +558,9 @@
       var e = this.enemies[i];
       if (!e.alive && e.flat <= 0) continue;
       var img = e.alive ? SLH.images.enemy : SLH.images.enemyFlat;
-      var h = e.alive ? 40 : 22;
-      ctx.drawImage(img, e.x - this.camX - 6, this.worldY(e.y + e.h - h), 48, h);
+      var h = e.alive ? 44 : 26;
+      var w = e.alive ? 56 : 60;
+      ctx.drawImage(img, e.x - this.camX - 8, this.worldY(e.y + e.h - h), w, h);
     }
   };
 
@@ -580,11 +581,11 @@
       return;
     }
     var img = this.playerSprite();
-    var dw = p.big ? 52 : 42;
-    var dh = p.big ? 68 : 54;
+    var dw = p.big ? 76 : 60;
+    var dh = p.big ? 76 : 60;
     if (this.state === 'dead') {
-      dw = 50;
-      dh = 50;
+      dw = 64;
+      dh = 64;
     }
     var dx = p.x - this.camX + p.w / 2;
     var dy = this.worldY(p.y + p.h);

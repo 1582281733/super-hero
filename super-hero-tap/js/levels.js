@@ -260,10 +260,10 @@
   }
 
   SLH.LEVELS = [
-    { name: '第1关 草原起步', bg: 'bgGrass', map: level1() },
-    { name: '第2关 地下管道', bg: 'bgCave', map: level2() },
+    { name: '第1关 高地起步', bg: 'bgGrass', map: level1() },
+    { name: '第2关 晶窟迷途', bg: 'bgCave', map: level2() },
     { name: '第3关 天空浮岛', bg: 'bgSky', map: level3() },
-    { name: '第4关 夜林迷踪', bg: 'bgNight', map: level4() },
-    { name: '第5关 城堡终章', bg: 'bgCastle', map: level5() }
+    { name: '第4关 月林迷踪', bg: 'bgNight', map: level4() },
+    { name: '第5关 晶城终章', bg: 'bgCastle', map: level5() }
   ];
 })((typeof GameGlobal !== 'undefined') ? GameGlobal : ((typeof window !== 'undefined') ? window : this));

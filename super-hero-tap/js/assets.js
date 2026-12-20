@@ -32,6 +32,13 @@
 
   SLH.images = {};
 
+  function imageSrc(path) {
+    if ((typeof window !== 'undefined') && window.location && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
+      return path + '?v=4';
+    }
+    return path;
+  }
+
   SLH.loadImages = function (done) {
     var keys = Object.keys(IMAGE_LIST);
     var left = keys.length;
@@ -46,7 +53,7 @@
         var img = tap.createImage();
         img.onload = one;
         img.onerror = one;
-        img.src = IMAGE_LIST[key];
+        img.src = imageSrc(IMAGE_LIST[key]);
         SLH.images[key] = img;
       })(keys[i]);
     }
