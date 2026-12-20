@@ -1,0 +1,8 @@
+{
+  "description": "星跃英雄 - 横屏复古平台跳跃 TapTap 小游戏",
+  "setting": {
+    "es6": false
+  },
+  "appid": "",
+  "projectname": "star-leap-hero-tap"
+}
