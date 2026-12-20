@@ -9,4 +9,6 @@ require('./js/ad.js');
 require('./js/main.js');
 
 var root = (typeof GameGlobal !== 'undefined') ? GameGlobal : window;
-root.SLH.boot();
+try {
+  root.SLH.boot();
+} catch (e) {}

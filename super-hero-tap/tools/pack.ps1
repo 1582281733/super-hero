@@ -26,7 +26,21 @@ foreach ($item in $copyItems) {
 if (Test-Path $zip) {
   Remove-Item -Force $zip
 }
-Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -Force
+
+$packPy = @'
+import os, sys, zipfile
+stage, zip_path = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
+    for root, dirs, files in os.walk(stage):
+        for name in files:
+            full = os.path.join(root, name)
+            rel = os.path.relpath(full, stage).replace("\\", "/")
+            zf.write(full, rel)
+'@
+$pyFile = Join-Path $dist 'pack_zip.py'
+Set-Content -Path $pyFile -Value $packPy -Encoding ASCII
+python $pyFile $stage $zip
+Remove-Item -Force $pyFile
 Remove-Item -Recurse -Force $stage
 
 Write-Host "packed $zip"

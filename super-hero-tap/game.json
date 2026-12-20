@@ -1,5 +1,7 @@
 {
   "deviceOrientation": "landscape",
   "showStatusBar": false,
-  "desktopDeviceOrientation": "landscape"
+  "desktopDeviceOrientation": "landscape",
+  "appId": "tapmcu0qmglimn5pqo",
+  "productName": "星跃英雄"
 }

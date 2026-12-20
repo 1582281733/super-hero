@@ -8,18 +8,22 @@
       fail();
       return;
     }
-    tap.login({
-      success: function (res) {
-        if (res && res.code) {
-          SLH.loginCode = res.code;
-          done(res.code);
-          return;
+    try {
+      tap.login({
+        success: function (res) {
+          if (res && res.code) {
+            SLH.loginCode = res.code;
+            done(res.code);
+            return;
+          }
+          fail(res);
+        },
+        fail: function (err) {
+          fail(err);
         }
-        fail(res);
-      },
-      fail: function (err) {
-        fail(err);
-      }
-    });
+      });
+    } catch (e) {
+      fail(e);
+    }
   };
 })((typeof GameGlobal !== 'undefined') ? GameGlobal : ((typeof window !== 'undefined') ? window : this));

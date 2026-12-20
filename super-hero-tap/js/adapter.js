@@ -6,6 +6,9 @@
       return;
     }
     var canvas = document.getElementById('game');
+    if (!canvas) {
+      return;
+    }
     var listeners = {
       start: [],
       move: [],
@@ -121,8 +124,19 @@
     SLH.isBrowser = true;
   }
 
+  function hasNativeTap() {
+    return typeof tap !== 'undefined' && typeof tap.createCanvas === 'function';
+  }
+
+  function hasBrowserCanvas() {
+    return typeof document !== 'undefined' && document.getElementById && document.getElementById('game');
+  }
+
   SLH.installAdapter = function () {
-    if (typeof document !== 'undefined') {
+    if (hasNativeTap()) {
+      return;
+    }
+    if (hasBrowserCanvas()) {
       installBrowserTap();
     }
   };

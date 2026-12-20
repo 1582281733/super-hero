@@ -50,12 +50,20 @@
       applyTouches(e.touches || []);
     }
 
-    tap.onTouchStart(onStart);
-    tap.onTouchMove(onMove);
-    tap.onTouchEnd(onEnd);
-    tap.onTouchCancel(onEnd);
+    if (typeof tap.onTouchStart === 'function') {
+      tap.onTouchStart(onStart);
+    }
+    if (typeof tap.onTouchMove === 'function') {
+      tap.onTouchMove(onMove);
+    }
+    if (typeof tap.onTouchEnd === 'function') {
+      tap.onTouchEnd(onEnd);
+    }
+    if (typeof tap.onTouchCancel === 'function') {
+      tap.onTouchCancel(onEnd);
+    }
 
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && window.addEventListener) {
       window.addEventListener('keydown', function (e) {
         state.keys[e.code] = true;
         if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {

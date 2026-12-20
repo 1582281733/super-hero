@@ -17,6 +17,48 @@
     return ch === '#' || ch === 'B' || ch === 'S' || ch === 'Q' || ch === 'P' || ch === 'T';
   }
 
+  function readSystemInfo() {
+    try {
+      if (typeof tap.getSystemInfoSync === 'function') {
+        return tap.getSystemInfoSync() || {};
+      }
+    } catch (e) {}
+    return {};
+  }
+
+  function landscapeSize(w, h) {
+    if (w < h) {
+      return { w: h, h: w };
+    }
+    return { w: w, h: h };
+  }
+
+  function readWindowSize(info, canvas) {
+    var winW = info.windowWidth || info.screenWidth || 0;
+    var winH = info.windowHeight || info.screenHeight || 0;
+    if (!winW || !winH) {
+      winW = canvas.width || CFG.VIEW_W;
+      winH = canvas.height || CFG.VIEW_H;
+    }
+    if (!SLH.isBrowser) {
+      return landscapeSize(winW, winH);
+    }
+    return { w: winW, h: winH };
+  }
+
+  function pickScreenSize(info, canvas) {
+    var win = readWindowSize(info, canvas);
+    var dpr = info.pixelRatio || 1;
+    if ((canvas.width === win.w) && (canvas.height === win.h) && (dpr > 1)) {
+      dpr = 1;
+    }
+    return {
+      winW: win.w,
+      winH: win.h,
+      dpr: dpr
+    };
+  }
+
   function Game() {
     this.canvas = null;
     this.ctx = null;
@@ -47,32 +89,50 @@
 
   Game.prototype.bootCanvas = function () {
     SLH.installAdapter();
-    var info = tap.getSystemInfoSync();
-    this.screenW = info.windowWidth || CFG.VIEW_W;
-    this.screenH = info.windowHeight || CFG.VIEW_H;
-    this.dpr = info.pixelRatio || 1;
     this.canvas = tap.createCanvas();
-    this.canvas.width = this.screenW * this.dpr;
-    this.canvas.height = this.screenH * this.dpr;
     this.ctx = this.canvas.getContext('2d');
-    this.resizeView();
+    this.syncScreen();
     this.bindResize();
+  };
+
+  Game.prototype.syncScreen = function () {
+    var size = pickScreenSize(readSystemInfo(), this.canvas);
+    var bufW = Math.round(size.winW * size.dpr);
+    var bufH = Math.round(size.winH * size.dpr);
+    if (this.canvas.width !== bufW || this.canvas.height !== bufH) {
+      this.canvas.width = bufW;
+      this.canvas.height = bufH;
+    }
+    this.screenW = size.winW;
+    this.screenH = size.winH;
+    this.dpr = size.dpr;
+    this.touchWinW = size.winW;
+    this.touchWinH = size.winH;
+    this.resizeView();
+  };
+
+  Game.prototype.refreshScreen = function () {
+    var size = pickScreenSize(readSystemInfo(), this.canvas);
+    var bufW = Math.round(size.winW * size.dpr);
+    var bufH = Math.round(size.winH * size.dpr);
+    if ((this.screenW === size.winW) && (this.screenH === size.winH) && (this.dpr === size.dpr) && (this.canvas.width === bufW) && (this.canvas.height === bufH)) {
+      return;
+    }
+    this.syncScreen();
   };
 
   Game.prototype.bindResize = function () {
     var self = this;
+    function onResize() {
+      self.syncScreen();
+    }
+    if (typeof tap.onWindowResize === 'function') {
+      tap.onWindowResize(onResize);
+    }
     if (typeof window === 'undefined' || !window.addEventListener) {
       return;
     }
-    window.addEventListener('resize', function () {
-      var info = tap.getSystemInfoSync();
-      self.screenW = info.windowWidth || CFG.VIEW_W;
-      self.screenH = info.windowHeight || CFG.VIEW_H;
-      self.dpr = info.pixelRatio || 1;
-      self.canvas.width = self.screenW * self.dpr;
-      self.canvas.height = self.screenH * self.dpr;
-      self.resizeView();
-    });
+    window.addEventListener('resize', onResize);
   };
 
   Game.prototype.resizeView = function () {
@@ -81,10 +141,30 @@
     this.oy = (this.screenH - CFG.VIEW_H * this.scale) / 2;
   };
 
+  Game.prototype.toScreenPoint = function (x, y) {
+    var info = readSystemInfo();
+    var rawW = info.windowWidth || this.screenW;
+    var rawH = info.windowHeight || this.screenH;
+    if (!SLH.isBrowser && rawW < rawH && this.screenW > this.screenH) {
+      var rotatedX = y;
+      var rotatedY = rawW - x;
+      x = rotatedX;
+      y = rotatedY;
+    }
+    if (this.touchWinW && this.touchWinW !== this.screenW) {
+      x = x * this.screenW / this.touchWinW;
+    }
+    if (this.touchWinH && this.touchWinH !== this.screenH) {
+      y = y * this.screenH / this.touchWinH;
+    }
+    return { x: x, y: y };
+  };
+
   Game.prototype.toView = function (x, y) {
+    var p = this.toScreenPoint(x, y);
     return {
-      x: (x - this.ox) / this.scale,
-      y: (y - this.oy) / this.scale
+      x: (p.x - this.ox) / this.scale,
+      y: (p.y - this.oy) / this.scale
     };
   };
 
@@ -485,6 +565,7 @@
 
   Game.prototype.update = function (dt) {
     this.time += 1;
+    this.refreshScreen();
     if (this.state === 'ad' && SLH.isBrowser) {
       this.updateAd(dt);
       return;
@@ -659,6 +740,10 @@
   };
 
   Game.prototype.drawOverlay = function () {
+    if (this.state === 'bootFail') {
+      this.drawPanel('启动失败', this.bootError || '请重新扫码进入');
+      return;
+    }
     if (this.state === 'loginFail') {
       this.drawPanel('登录失败', '点击屏幕重新登录');
       return;
@@ -697,7 +782,7 @@
   };
 
   Game.prototype.isMenuState = function () {
-    return this.state === 'title' || this.state === 'victory' || this.state === 'loginFail';
+    return this.state === 'title' || this.state === 'victory' || this.state === 'loginFail' || this.state === 'bootFail';
   };
 
   Game.prototype.draw = function () {
@@ -733,8 +818,16 @@
       var now = Date.now();
       var dt = now - last;
       last = now;
-      self.update(dt);
-      self.draw();
+      try {
+        self.update(dt);
+        self.draw();
+      } catch (e) {
+        self.state = 'bootFail';
+        self.bootError = (e && e.message) ? e.message : '绘制失败';
+        try {
+          self.draw();
+        } catch (e2) {}
+      }
       self.schedule(frame);
     }
     this.schedule = function (cb) {
@@ -746,13 +839,23 @@
   SLH.boot = function () {
     var game = new Game();
     SLH.game = game;
-    game.bootCanvas();
-    SLH.createInput(game);
-    SLH.loadImages(function () {
-      game.imagesReady = true;
-      game.tryEnterTitle();
-    });
-    game.startLogin();
-    game.loop();
+    try {
+      game.bootCanvas();
+      game.loop();
+      SLH.createInput(game);
+      SLH.loadImages(function () {
+        game.imagesReady = true;
+        game.tryEnterTitle();
+      });
+      game.startLogin();
+    } catch (e) {
+      game.state = 'bootFail';
+      game.bootError = (e && e.message) ? e.message : '启动失败';
+      try {
+        if (game.ctx) {
+          game.draw();
+        }
+      } catch (e2) {}
+    }
   };
 })((typeof GameGlobal !== 'undefined') ? GameGlobal : ((typeof window !== 'undefined') ? window : this));
