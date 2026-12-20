@@ -33,28 +33,46 @@
   SLH.images = {};
 
   function imageSrc(path) {
-    if ((typeof window !== 'undefined') && window.location && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
-      return path + '?v=4';
+    if (SLH.isBrowser) {
+      return path + '?v=5';
     }
     return path;
   }
 
-  SLH.loadImages = function (done) {
+  function loadOne(key, done) {
+    var finished = false;
+    var img = tap.createImage();
+    function finish() {
+      if (finished) {
+        return;
+      }
+      finished = true;
+      done();
+    }
+    img.onload = finish;
+    img.onerror = finish;
+    img.src = imageSrc(IMAGE_LIST[key]);
+    SLH.images[key] = img;
+    setTimeout(finish, 4000);
+  }
+
+  SLH.loadImages = function (onTitle, onAll) {
     var keys = Object.keys(IMAGE_LIST);
     var left = keys.length;
-    function one() {
+    function one(key) {
+      if ((key === 'title') && onTitle) {
+        onTitle();
+      }
       left -= 1;
-      if (left <= 0) {
-        done();
+      if ((left <= 0) && onAll) {
+        onAll();
       }
     }
     for (var i = 0; i < keys.length; i++) {
       (function (key) {
-        var img = tap.createImage();
-        img.onload = one;
-        img.onerror = one;
-        img.src = imageSrc(IMAGE_LIST[key]);
-        SLH.images[key] = img;
+        loadOne(key, function () {
+          one(key);
+        });
       })(keys[i]);
     }
   };

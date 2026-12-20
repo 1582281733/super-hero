@@ -49,6 +49,9 @@
   function pickScreenSize(info, canvas) {
     var win = readWindowSize(info, canvas);
     var dpr = info.pixelRatio || 1;
+    if (dpr > 2) {
+      dpr = 2;
+    }
     if ((canvas.width === win.w) && (canvas.height === win.h) && (dpr > 1)) {
       dpr = 1;
     }
@@ -84,7 +87,10 @@
     this.adLeft = 0;
     this.time = 0;
     this.imagesReady = false;
+    this.titleReady = false;
     this.loginReady = false;
+    this.sceneReported = false;
+    this.bootAt = Date.now();
   }
 
   Game.prototype.bootCanvas = function () {
@@ -498,9 +504,25 @@
     return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
   };
 
+  Game.prototype.reportReady = function () {
+    if (this.sceneReported) {
+      return;
+    }
+    this.sceneReported = true;
+    try {
+      if (typeof tap !== 'undefined' && typeof tap.reportScene === 'function') {
+        tap.reportScene({
+          sceneId: 7,
+          costTime: Date.now() - this.bootAt
+        });
+      }
+    } catch (e) {}
+  };
+
   Game.prototype.tryEnterTitle = function () {
-    if (this.imagesReady && this.loginReady && this.state === 'loading') {
+    if (this.titleReady && this.loginReady && this.state === 'loading') {
       this.state = 'title';
+      this.reportReady();
     }
   };
 
@@ -512,8 +534,16 @@
       self.loginReady = true;
       self.tryEnterTitle();
     }, function () {
-      self.state = 'loginFail';
+      if (self.state === 'loading') {
+        self.state = 'loginFail';
+      }
     });
+    setTimeout(function () {
+      if (!self.loginReady && self.state === 'loading') {
+        self.loginReady = true;
+        self.tryEnterTitle();
+      }
+    }, 3500);
   };
 
   Game.prototype.onPointer = function (touch) {
@@ -525,6 +555,9 @@
       return;
     }
     if (this.state === 'title') {
+      if (!this.imagesReady) {
+        return;
+      }
       SLH.playSfx('click');
       this.loadLevel(0);
       return;
@@ -750,8 +783,10 @@
       return;
     }
     if (this.state === 'title') {
-      this.ctx.drawImage(SLH.images.title, 0, 0, CFG.VIEW_W, CFG.VIEW_H);
-      this.drawPanel('星跃英雄', '点击屏幕开始冒险');
+      if (SLH.images.title) {
+        this.ctx.drawImage(SLH.images.title, 0, 0, CFG.VIEW_W, CFG.VIEW_H);
+      }
+      this.drawPanel('星跃英雄', this.imagesReady ? '点击屏幕开始冒险' : '正在准备关卡...');
       return;
     }
     if (this.state === 'dead') {
@@ -832,6 +867,10 @@
       self.schedule(frame);
     }
     this.schedule = function (cb) {
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(cb);
+        return;
+      }
       setTimeout(cb, 16);
     };
     frame();
@@ -845,8 +884,10 @@
       game.loop();
       SLH.createInput(game);
       SLH.loadImages(function () {
-        game.imagesReady = true;
+        game.titleReady = true;
         game.tryEnterTitle();
+      }, function () {
+        game.imagesReady = true;
       });
       game.startLogin();
     } catch (e) {
